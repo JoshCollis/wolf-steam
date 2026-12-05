@@ -79,13 +79,13 @@ class SessionTests(unittest.TestCase):
         m = self.module()
         for r in (60,90,120,144):
             args = m.launch_args((1920,1080,r*1000), ['steam','-bigpicture'])
-            self.assertEqual(args[0], '/usr/games/gamescope')
+            self.assertEqual(args[0], '/usr/bin/gamescope')
             self.assertEqual(args[args.index('-r')+1], str(r))
             self.assertEqual(args[-3:], ['--','steam','-bigpicture'])
 
     def test_gamescope_steam_integration_precedes_command_separator(self):
         m = self.module()
-        command = ['/usr/games/steam', '-bigpicture']
+        command = ['/opt/whale-steam/steam-launch', '-bigpicture']
         for rate in (60, 90, 120, 144):
             with self.subTest(rate=rate):
                 args = m.launch_args((1920, 1200, rate * 1000), command)

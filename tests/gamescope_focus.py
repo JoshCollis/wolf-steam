@@ -39,8 +39,8 @@ def main():
                        '--device', args.render, '--device', args.card,
                        '--tmpfs', '/probe:mode=0700', '-v', source + ':/fixture.py:ro,Z',
                        '-e', 'HOME=/probe', '-e', 'XDG_RUNTIME_DIR=/probe',
-                       '-e', 'PATH=/usr/games:/usr/local/bin:/usr/bin:/bin',
-                       '--entrypoint', '/usr/games/gamescope', args.image,
+                       '-e', 'PATH=/usr/local/bin:/usr/bin:/bin',
+                       '--entrypoint', '/usr/bin/gamescope', args.image,
                        '--backend', 'headless', '-W', '640', '-H', '480', '--debug-focus',
                        *flags, '--', 'python3', '/fixture.py']
             result = run(command, check=False)

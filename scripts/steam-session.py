@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent
 
 
 def steam_command(env):
-    command = ['/usr/games/steam', '-gamepadui']
+    command = ['/opt/whale-steam/steam-launch', '-gamepadui']
     if env.get('STEAM_OS_SESSION_HOOKS', '1') == '1':
         command.append('-steamos3')
     return command
@@ -51,7 +51,7 @@ def pending_action(control, runtime):
 def shutdown(process, home, grace=35):
     if process.poll() is None or steam_pid(home):
         try:
-            subprocess.run(['/usr/games/steam', '-shutdown'], timeout=5, check=False)
+            subprocess.run(['/opt/whale-steam/steam-launch', '-shutdown'], timeout=5, check=False)
         except (OSError, subprocess.TimeoutExpired):
             pass
         deadline = time.monotonic() + grace

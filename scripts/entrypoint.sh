@@ -37,10 +37,10 @@ if [ "$(id -u)" = 0 ]; then
     exec gosu retro "$0" "$@"
 fi
 export HOME=/home/retro
-export PATH=/opt/whale-steam/bootstrap-bin:/usr/games:$PATH
+export PATH=/opt/whale-steam/bootstrap-bin:$PATH
 export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/whale-steam}
 umask 022
-mkdir -p "$HOME/.steam/ubuntu12_32/steam-runtime" "$HOME/.local/share/whale-steam"
+mkdir -p "$HOME/.local/share/whale-steam"
 # Keep all downloads, games, compatdata, shader caches and auth under mounted HOME.
 # No first-run sentinel suppresses retries after a failed download.
 if [ "${1:-}" = --probe ]; then

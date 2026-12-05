@@ -13,6 +13,17 @@ cleanup() {
     if [ "$status" -ne 0 ]; then
         ps -eo pid,ppid,args
         tail -n 80 "$XDG_RUNTIME_DIR/steam.log" 2>/dev/null || true
+        # Newer Valve bootstraps log through srt-logger, not launcher stdout.
+        # Both runtime/data roots are relevant for legacy split installations.
+        for directory in "$HOME/.steam/root/logs" "$HOME/.steam/steam/logs"; do
+            for name in bootstrap_log.txt console-linux.txt updateui_child.txt; do
+                log="$directory/$name"
+                if [ -f "$log" ]; then
+                    printf '\nSTEAM_DIAGNOSTIC_LOG=%s\n' "$log"
+                    tail -n 80 "$log"
+                fi
+            done
+        done
     fi
     kill "$p" 2>/dev/null || true
 }
@@ -34,13 +45,12 @@ done
 swaymsg -t get_tree -r | jq -e '[.. | objects | select(.name? == "glxgears")] | length > 0' >/dev/null
 cat "$XDG_RUNTIME_DIR/gears.log"
 grep -q 'frames in' "$XDG_RUNTIME_DIR/gears.log"
-swaymsg exec /opt/whale-steam/bootstrap-probe.sh >/dev/null
-for _ in $(seq 1 120); do
-    if pgrep -f 'steamwebhelper.*steamwebhelper' >/dev/null && [ -s "$HOME/.steam/root/ubuntu12_32/steam" ]; then break; fi
-    sleep 2
-done
+token=$(cat /proc/sys/kernel/random/uuid)
+swaymsg exec "env WOLF_STEAM_SMOKE_TOKEN=$token /opt/whale-steam/bootstrap-probe.sh" >/dev/null
+# Fedora's packaged bootstrap can perform both scout and SteamRT64 client
+# downloads/extractions on a fresh HOME. Keep this bounded, but allow ten minutes
+# rather than killing a healthy updater after the old four-minute budget.
+python3 /opt/whale-steam/tests/steam_liveness.py --home "$HOME" --token "$token"
 cat "$XDG_RUNTIME_DIR/steam.log"
-[ -s "$HOME/.steam/root/ubuntu12_32/steam" ]
-pgrep -a steamwebhelper
 printf 'STEAM_DOWNLOADED_AND_WEBHELPER_RUNNING
 '

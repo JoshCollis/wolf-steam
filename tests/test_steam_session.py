@@ -14,13 +14,13 @@ spec.loader.exec_module(session)
 class SteamSessionTests(unittest.TestCase):
     def test_gamescope_helpers_are_on_path(self):
         entrypoint = (ROOT / 'scripts/entrypoint.sh').read_text()
-        self.assertIn('bootstrap-bin:/usr/games:$PATH', entrypoint)
+        self.assertIn('bootstrap-bin:$PATH', entrypoint)
 
     def test_os_session_hooks_have_explicit_opt_out(self):
         self.assertEqual(session.steam_command({}),
-                         ['/usr/games/steam', '-gamepadui', '-steamos3'])
+                         ['/opt/whale-steam/steam-launch', '-gamepadui', '-steamos3'])
         self.assertEqual(session.steam_command({'STEAM_OS_SESSION_HOOKS': '0'}),
-                         ['/usr/games/steam', '-gamepadui'])
+                         ['/opt/whale-steam/steam-launch', '-gamepadui'])
 
     def test_socket_requests_and_invalid_actions(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -68,5 +68,5 @@ class SteamSessionTests(unittest.TestCase):
         process = Mock(pid=456)
         process.poll.return_value = None
         session.shutdown(process, Path('/unused'), grace=0)
-        self.assertEqual(run.call_args.args[0], ['/usr/games/steam', '-shutdown'])
+        self.assertEqual(run.call_args.args[0], ['/opt/whale-steam/steam-launch', '-shutdown'])
         self.assertEqual(killpg.call_args.args[0], 456)

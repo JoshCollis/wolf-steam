@@ -27,7 +27,7 @@ class LifecycleTests(unittest.TestCase):
             runtime = Path(directory)
 
             def spawn(argv, **kwargs):
-                is_steam = argv[0] == '/usr/games/steam'
+                is_steam = argv[0] == '/opt/whale-steam/steam-launch'
                 duration = '.1' if is_steam and not actions else '30'
                 child = real_popen([sys.executable, '-c', f'import time; time.sleep({duration})'],
                                    **kwargs)
@@ -37,7 +37,7 @@ class LifecycleTests(unittest.TestCase):
                 return child
 
             def run(argv, **kwargs):
-                if argv == ['/usr/games/steam', '-shutdown']:
+                if argv == ['/opt/whale-steam/steam-launch', '-shutdown']:
                     steam[-1].terminate()
                     steam[-1].wait(timeout=2)
                 return subprocess.CompletedProcess(argv, 1 if argv[0] == 'pgrep' else 0)

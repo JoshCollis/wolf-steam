@@ -34,15 +34,13 @@ jobs:
           IMAGE_REVISION: ${{ github.sha }}
         run: |
           set -euo pipefail
-          # Resolve only the official, supported LTS tag, on every run.
-          docker pull --platform linux/amd64 ubuntu:26.04
-          base=$(docker image inspect ubuntu:26.04 --format '{{index .RepoDigests 0}}')
-          [[ "$base" =~ ^ubuntu@sha256:[0-9a-f]{64}$ ]]
+          # Resolve the official moving Fedora variant to its amd64 manifest.
+          base=$(bash build/resolve-base.sh)
           docker build --platform linux/amd64 --pull --no-cache \
             --build-arg BASE_IMAGE="$base" --build-arg BASE_DIGEST="${base#*@}" \
             --build-arg IMAGE_SOURCE="$IMAGE_SOURCE" --build-arg IMAGE_REVISION="$IMAGE_REVISION" \
             -t wolf-steam:ci .
-          printf '%s\n' "Resolved official Ubuntu 26.04 base: \`$base\` (linux/amd64)." >> "$GITHUB_STEP_SUMMARY"
+          printf '%s\n' "Resolved official GoW Fedora Steam base: \`$base\` (linux/amd64)." >> "$GITHUB_STEP_SUMMARY"
       - name: Retain package refresh evidence
         run: |
           set -euo pipefail

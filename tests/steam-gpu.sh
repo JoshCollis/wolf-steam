@@ -1,7 +1,7 @@
 #!/bin/bash
 # Disposable native Gamescope/Steam session: no Wolf socket or existing home.
 set -euo pipefail
-gamescope=/usr/games/gamescope
+gamescope=/usr/bin/gamescope
 dbus-run-session -- "$gamescope" --backend headless -e -W 1280 -H 720 -- \
     python3 /opt/whale-steam/steam-session.py >"$XDG_RUNTIME_DIR/gamescope.log" 2>&1 &
 compositor=$!

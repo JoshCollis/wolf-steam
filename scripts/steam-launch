@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""Launch the packaged Valve bootstrap without GoW's fixed-path/restart wrapper.
+
+Never relocate a used HOME, game library, or prefix. Ubuntu's debian-installation,
+Valve's classic ~/Steam, and GoW's XDG layout are all supported in place.
+"""
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+
+def prepare_home(home, bootstrap=Path("/usr/lib/steam/bootstraplinux_ubuntu12_32.tar.xz")):
+    steam = home / ".steam"
+    steam.mkdir(parents=True, exist_ok=True)
+    paths = [steam / "steam", steam / "root", steam / "debian-installation",
+             home / ".local/share/Steam", home / "Steam", steam]
+    installed = {path.resolve() for path in paths if (path / "steam.sh").is_file()}
+    if len(installed) > 1:
+        raise RuntimeError("Multiple distinct Steam installations; refusing to choose or move user data")
+    target = next(iter(installed), home / ".local/share/Steam")
+    # Deployed Ubuntu split layout: ~/.steam contains steam.sh and binaries,
+    # while ~/.steam/steam is a *real data directory* (libraries/config/userdata),
+    # not an install alias. Do not equate the runtime root with the data root.
+    split_data = (target == steam.resolve() and paths[0].is_dir()
+                  and not paths[0].is_symlink() and not (paths[0] / "steam.sh").exists())
+    # Validate aliases before bootstrapping or touching existing contents.
+    for alias in paths[:2]:
+        if split_data and alias == paths[0]:
+            continue
+        if alias.is_symlink() or alias.exists():
+            if alias.resolve() != target.resolve():
+                raise RuntimeError(f"{alias} does not point to {target}; refusing to replace user state")
+    target.mkdir(parents=True, exist_ok=True)
+    if not (target / "steam.sh").is_file():
+        subprocess.run(["tar", "xJf", str(bootstrap), "-C", str(target)], check=True)
+    for alias in paths[:2]:
+        if split_data and alias == paths[0]:
+            continue
+        if not alias.is_symlink() and not alias.exists():
+            alias.symlink_to(target)
+    return target
+
+
+def main():
+    if os.getuid() == 0:
+        raise RuntimeError("Steam must not run as root")
+    target = prepare_home(Path(os.environ["HOME"]))
+    os.chdir(target)
+    # Client update/re-exec must return here, not to GoW's fixed-XDG wrapper.
+    os.environ["STEAMSCRIPT"] = str(Path(__file__).resolve())
+    # One launch only: session.py/steam-session.py own quit/restart and signals.
+    os.execv(str(target / "steam.sh"),
+             [str(target / "steam.sh"), "-nominidumps", "-nobreakpad", *sys.argv[1:]])
+
+
+if __name__ == "__main__":
+    main()

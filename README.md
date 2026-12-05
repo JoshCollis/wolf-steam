@@ -1,7 +1,8 @@
 # wolf-steam
 
 Steam Big Picture container for [Games-on-Whales Wolf](https://github.com/games-on-whales/wolf).
-Ubuntu 26.04, gamescope, and amd64/i386 Mesa. AMD/Intel graphics only;
+Official Games-on-Whales Fedora Steam lineage, Gamescope, and x86_64/i686 Mesa.
+AMD/Intel graphics only;
 proprietary NVIDIA driver injection is not included.
 
 ```sh
@@ -13,25 +14,31 @@ Use a digest to pin a deployment.
 
 ## Scheduled dependency refresh
 
-Every Monday at **05:43 UTC**, and on push/manual runs, CI resolves the current
-official `ubuntu:26.04` base to an immutable digest for both build stages. It
-builds explicitly for `linux/amd64` with `--pull --no-cache`, updates APT indexes
-with errors fatal, upgrades within 26.04, and installs the amd64/i386 dependencies.
-It does not track `latest` Ubuntu or migrate to 26.10. The Dockerfile's local
-default remains digest-pinned; overriding `BASE_IMAGE` also requires the matching
-`BASE_DIGEST` label argument. Use CI's uncached build flags for a local refresh.
+The refresh contract is Monday at **05:43 UTC**, plus push/manual runs.
+`bash build/resolve-base.sh` resolves the official moving
+`ghcr.io/games-on-whales/steam:fedora` tag to exactly one `linux/amd64` platform
+manifest. Pass its output as `BASE_IMAGE` and its `sha256:…` suffix as
+`BASE_DIGEST` to `docker build --platform linux/amd64 --pull --no-cache`.
+Registry errors fail closed, never silently fall back. The Dockerfile has a
+reviewed immutable fallback for explicit local builds; digest pinning does not
+freeze RPM repositories or Steam self-updates.
 
-[Ubuntu 26.04 LTS has standard support through May 2031](https://ubuntu.com/about/release-cycle)
-(verified November 2026). Builds reject another release or a date after that
-month. Package coverage varies by component: LTS support does not guarantee
-every Universe/Multiverse Steam or gaming package receives every security fix;
-no Ubuntu Pro/ESM entitlement is assumed. Updates follow the available 26.04
-repositories, not arbitrary upstream releases.
+The workflow resolves Fedora on every run with this helper. The Monday schedule
+and main-only publication gates are unchanged. A manual run on a separate
+preflight ref tests the image but does not log in or publish.
 
-Each image contains `/usr/share/wolf-steam/{base-image.txt,base-os-release,packages.json,apt-policy.txt}`;
+Both stages refresh DNF metadata with unavailable repositories fatal, upgrade,
+and install Fedora/RPM Fusion dependencies. Steam is already installed upstream:
+we do not add another installer or package source. Fedora **45 stable** is
+reviewed through **2027-12-08**, matching its `/etc/os-release` `SUPPORT_END`.
+The guard rejects EOL, Rawhide, other distros, or an unreviewed major release;
+when GoW moves Fedora versions, review the guard/label/tests together. This is
+not Ubuntu LTS support and does not guarantee every third-party package's fixes.
+
+Each image contains `/usr/share/wolf-steam/{base-image.txt,base-os-release,packages.json,dnf-candidates.txt,dnf-repositories.txt,gow-bwrap.sha256}`;
 CI retains these as a run-specific package-evidence artifact. The build compares
 every installed package version (including both architectures) with its freshly
-indexed APT candidate and fails on a mismatch. This is timestamped repository
+indexed DNF candidate and fails on a mismatch. This is timestamped repository
 snapshot evidence, not proof from a moving container tag or a perpetual security
 guarantee. Only after software acceptance does `main` publish that exact image
 as `latest`, `main`, `sha-<commit>` and unique `run-<id>-<attempt>`; scheduled
@@ -43,6 +50,30 @@ client version. Refreshes preserve HOME, libraries and existing game/Proton
 prefixes: no mass prefix migration or forced Proton updates. Publishing/pulling
 does not adopt an image in a live session. There is no Watchtower or automatic
 restart; choose a maintenance window to recreate the app after saving games.
+
+### Existing Ubuntu HOME
+
+Keep the **same actual `/home/retro` mount**, external-library mounts, UID and
+GID. Do not copy a fresh image HOME over it. The launcher reuses
+`~/.steam/debian-installation`, `~/Steam`, or `~/.local/share/Steam` in place,
+honouring existing `~/.steam/{steam,root}` aliases. Missing aliases are created;
+conflicting aliases or multiple installations fail safely for manual review.
+The deployed split layout is also retained: `~/.steam/steam.sh` and binaries
+remain in `~/.steam`, `~/.steam/root` keeps pointing there, and the real data
+directory `~/.steam/steam` keeps its manifests, config, userdata and library path.
+That data directory is not replaced with an install symlink.
+No prefixes, library manifests, login files or shader caches are moved/deleted.
+Valve's `ubuntu12_32`/`ubuntu12_64` runtime directory names remain correct on
+Fedora; they are Steam runtime names, not an Ubuntu base dependency.
+
+GoW's `/usr/bin/steam` assumes the XDG layout and retries all nonzero exits.
+Our `/opt/whale-steam/steam-launch` instead uses the same packaged Valve bootstrap
+and launches the existing client's `steam.sh` once; our Python session controller
+continues to own restarts, shutdown and update handoff. Upstream s6/cont-init,
+Decky and automatic HOME migration scripts are not invoked.
+`STEAMSCRIPT` points back to our launcher for client re-exec; `/usr/bin/steam`
+and the old `/usr/games/steam` path also dispatch there, including persisted
+desktop/URL handlers. The Ubuntu wrapper's `-nominidumps -nobreakpad` flags remain.
 
 ## Configuration
 
@@ -60,6 +91,13 @@ profile. Review its unconfined seccomp/AppArmor settings before deployment.
   100 Hz and 5120×1440 are passed through without changing their aspect ratio.
 - Keep `RUN_SWAY=false` and `RUN_GAMESCOPE=true`. A mismatched parent mode fails
   startup. A changed mode exits with code 75; recreate the lobby with the same home.
+
+Gamescope's upstream `cap_sys_nice=ep` file capability is removed after RPM
+updates so it can execute under Docker's default bounding set without `EPERM`.
+No extra capabilities, privileged mode, scheduler policy, limiter, or global
+performance defaults are added. GoW's patched bubblewrap is retained and hashed
+across RPM upgrades. The existing scoped sandbox policy still needs Proton
+acceptance on the target host; it is not replaced with `--no-sandbox`.
 
 Steam downloads from Valve on first launch and updates in the persistent home.
 NetworkManager provides container-local connectivity status without controlling
@@ -94,4 +132,4 @@ Moonlight playback or end-to-end frame cadence.
 ## License
 
 MIT. See [`NOTICE.md`](NOTICE.md) for third-party attribution and licensing.
-Not an official Valve, Ubuntu, Wolf, or GoW product.
+Not an official Valve, Fedora, Wolf, or GoW product.

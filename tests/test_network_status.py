@@ -12,7 +12,7 @@ HELPER = ROOT / 'scripts/network-status.sh'
 class NetworkStatusTests(unittest.TestCase):
     def test_image_and_root_entrypoint_wire_real_network_status(self):
         dockerfile = (ROOT / 'Dockerfile').read_text()
-        self.assertIn('network-manager', dockerfile)
+        self.assertIn('NetworkManager', dockerfile)
         self.assertIn('/etc/NetworkManager/NetworkManager.conf', dockerfile)
         entrypoint = (ROOT / 'scripts/entrypoint.sh').read_text()
         self.assertIn('/opt/whale-steam/network-status.sh', entrypoint)
