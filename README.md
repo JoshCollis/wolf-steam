@@ -125,6 +125,14 @@ CI runs software tests against the built image. On a GPU test host, run
 `IMAGE=<candidate-tag> bash tests/run-gpu.sh` for native Vulkan, focus, and Steam
 restart/exit checks. Tests use disposable containers, not Wolf profiles.
 
+CI first runs the inherited Valve Scout namespace check, without downloads.
+If Ubuntu's AppArmor userns restriction blocks it, only a GitHub-hosted Linux
+runner may load a temporary test-container profile that explicitly permits
+user namespaces. The exact check and all smoke/fixture gates must still pass;
+the profile is removed before publication. No host sysctls, Steam sandbox
+settings, runtime launch behavior, or production runner policy are changed. This CI-only
+profile has no bearing on GPU/encoder acceptance on a deployment host.
+
 Before rollout, check controller keyboard entry, in-game overlays, audio, menu
 actions, and reconnects in a separate Wolf profile. Headless tests do not verify
 Moonlight playback or end-to-end frame cadence.

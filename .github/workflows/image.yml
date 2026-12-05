@@ -51,10 +51,17 @@ jobs:
           name: package-evidence-${{ github.run_id }}-${{ github.run_attempt }}
           path: package-evidence/
           if-no-files-found: error
+      - name: Preflight Steam scout namespaces
+        env:
+          IMAGE: wolf-steam:ci
+        run: bash tests/ci-scout-preflight.sh
       - name: Test image
         env:
           IMAGE: wolf-steam:ci
         run: bash tests/verify-image.sh
+      - name: Remove ephemeral CI AppArmor profile
+        if: always()
+        run: bash tests/ci-scout-cleanup.sh
       - name: Log in to GHCR
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
